@@ -57,6 +57,68 @@ flowchart TD
 
 **Note:** This represents the proposed architecture. Backend implementation is planned and is not yet included in this repository.
 
+### Database Schema (ER Diagram)
+```mermaid
+erDiagram
+    User {
+        Int id PK
+        String emailAddress UK
+        String firstName
+        String lastName
+        String passwordHash
+        String roles
+        String status
+        DateTime createdAt
+        DateTime updatedAt
+    }
+
+    Website {
+        Int id PK
+        String siteName
+        String siteUrl
+        DateTime createdAt
+        DateTime updatedAt
+    }
+
+    Keyword {
+        Int id PK
+        String keywordName UK
+        DateTime createdAt
+        DateTime updatedAt
+    }
+
+    PeriodicTimer {
+        Int id PK
+        Int timerVal
+        DateTime updatedAt
+    }
+
+    ScrapingExecution {
+        Int id PK
+        Int websiteId FK
+        Int keywordId FK
+        ScrapingStatus status
+        DateTime startedAt
+        DateTime finishedAt
+        String errorMessage
+        DateTime createdAt
+    }
+
+    ScrapingResult {
+        Int id PK
+        Int executionId FK
+        String keyword
+        String headerurl
+        String headercontent
+        DateTime createdAt
+    }
+
+    User ||--o{ ScrapingExecution : initiates
+    Website ||--o{ ScrapingExecution : targets
+    Keyword ||--o{ ScrapingExecution : searches
+    ScrapingExecution ||--o{ ScrapingResult : produces
+```
+
 ## Getting Started
 
 ### Prerequisites
