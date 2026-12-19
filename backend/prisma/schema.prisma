@@ -1,0 +1,104 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ScrapingStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  emailAddress String   @unique
+  firstName    String
+  lastName     String
+  passwordHash String
+  roles        String[] @default(["SYS_ADMIN"])
+  status       String   @default("Active")
+
+  executions   ScrapingExecution[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Website {
+  id        Int      @id @default(autoincrement())
+  siteName  String
+  siteUrl   String
+
+  executions ScrapingExecution[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([siteName])
+}
+
+model Keyword {
+  id          Int      @id @default(autoincrement())
+  keywordName String   @unique
+
+  executions  ScrapingExecution[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PeriodicTimer {
+  id        Int      @id @default(1)
+  timerVal  Int      @default(60)
+  updatedAt DateTime @updatedAt
+
+  @@map("periodic_timers")
+}
+
+model ScrapingExecution {
+  id          Int           @id @default(autoincrement())
+  websiteId   Int
+  keywordId   Int
+  initiatedBy Int?
+
+  status       ScrapingStatus @default(QUEUED)
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  errorMessage String?        @db.Text
+
+  website      Website @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  keyword      Keyword @relation(fields: [keywordId], references: [id], onDelete: Restrict)
+  user         User?   @relation(fields: [initiatedBy], references: [id], onDelete: SetNull)
+
+  results      ScrapingResult[]
+
+  createdAt    DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([websiteId, keywordId])
+}
+
+model ScrapingResult {
+  id            Int      @id @default(autoincrement())
+  executionId   Int
+
+  // Snapshot of the keyword at scraping time
+  keyword       String
+
+  // Extracted content expected by the existing dashboard
+  headerurl     String   @db.Text
+  headercontent String   @db.Text
+
+  execution     ScrapingExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([keyword, createdAt])
+}
